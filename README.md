@@ -21,8 +21,11 @@ pip install -r requirements.txt
 cp .env.example .env                 # ajustar SECRET_KEY
 alembic upgrade head                 # crea las tablas
 uvicorn app.main:app --reload        # documentación en http://localhost:8000/docs
+docker compose exec db createdb -U tria tria_test   # base de datos para las pruebas (una vez)
 python -m pytest                     # pruebas
 ```
+
+Las pruebas usan la base `tria_test` (o `TEST_DATABASE_URL`) y borran y recrean sus tablas, así que no usan la base de desarrollo.
 
 ## Estructura
 
@@ -39,12 +42,15 @@ python -m pytest                     # pruebas
 | `app/services/verificacion.py` | Lógica de validación de la credencial |
 | `app/services/enlaces.py` | Generación y validación del enlace seguro |
 | `tests/` | Pruebas automatizadas |
+| `docs/decisiones.md` | Decisiones, reglas por defecto y puntos pendientes |
 | `docker-compose.yml` | Servicio de PostgreSQL para desarrollo |
 
 ## Estado
 
-- Implementado: esqueleto del proyecto, modelos de datos, migración inicial con Alembic (`migrations/`), `/health` y su prueba.
-- Pendiente: los endpoints marcados con 501 y su lógica de negocio, y las plantillas web.
+- Implementado: esqueleto del proyecto, modelos de datos, migración inicial con Alembic (`migrations/`), `/health`, y el control de acceso (`POST /acceso/validar`) con sus pruebas.
+- Pendiente: registro, enlace seguro y citas (endpoints marcados con 501), y las plantillas web.
+
+Las reglas por defecto y los puntos pendientes están en [`docs/decisiones.md`](docs/decisiones.md).
 
 ## Decisiones pendientes
 
