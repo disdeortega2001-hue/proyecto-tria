@@ -4,7 +4,7 @@ Los campos exactos siguen pendientes de confirmar (sección 5 del protocolo).
 """
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -31,11 +31,17 @@ class Estudiante(Base):
     correo: Mapped[str] = mapped_column(String(160))
     telefono: Mapped[str | None] = mapped_column(String(30))
     escuela_id: Mapped[int | None] = mapped_column(ForeignKey("escuelas.id"))
+    semestre: Mapped[int | None] = mapped_column(Integer)
     es_nuevo_ingreso: Mapped[bool] = mapped_column(Boolean, default=True)
-    activo: Mapped[bool] = mapped_column(Boolean, default=True)
+    activo: Mapped[bool] = mapped_column(Boolean, default=False)  # se activa al verificar el correo
     horario_academico: Mapped[str | None] = mapped_column(Text)  # formato pendiente
     codigo_barras: Mapped[str] = mapped_column(String(64), unique=True)
-    nfc_uid: Mapped[str | None] = mapped_column(String(64), unique=True)  # solo si el terminal soporta NFC
+    nfc_uid: Mapped[str | None] = mapped_column(String(64), unique=True)  # UID del chip del carné NFC
+
+    correo_verificado: Mapped[bool] = mapped_column(Boolean, default=False)
+    codigo_hash: Mapped[str | None] = mapped_column(String(128))  # HMAC del código, nunca el código
+    codigo_expira: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    codigo_intentos: Mapped[int] = mapped_column(Integer, default=0)
 
     escuela: Mapped[Escuela | None] = relationship(back_populates="estudiantes")
     citas: Mapped[list["Cita"]] = relationship(back_populates="estudiante")
