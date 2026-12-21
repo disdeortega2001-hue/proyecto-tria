@@ -1,0 +1,16 @@
+"""Punto de entrada de la API de TRIA.
+
+Las tablas se crean con migraciones de Alembic: `alembic upgrade head`.
+"""
+from fastapi import FastAPI
+
+from app.routers import acceso
+
+app = FastAPI(title="TRIA", version="0.2.0")
+
+app.include_router(acceso.router)
+
+
+@app.get("/health", tags=["sistema"])
+def health() -> dict[str, str]:
+    return {"estado": "ok"}

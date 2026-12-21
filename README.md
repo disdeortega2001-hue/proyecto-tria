@@ -2,18 +2,39 @@
 
 Aplicación de registro, control de acceso y agendamiento de estudiantes del Politécnico Santiago Mariño.
 
-Esta rama reinicia el proyecto desde el paso 1: la base de datos. El protocolo del proyecto está en https://claude.ai/artifact/CsQ4TARRABuy2bvDcdWViN y las decisiones en `docs/decisiones.md`.
+El protocolo del proyecto está en https://claude.ai/artifact/CsQ4TARRABuy2bvDcdWViN y las decisiones y reglas por defecto en [`docs/decisiones.md`](docs/decisiones.md).
 
-## Paso 1: base de datos
+## Estado
 
-Tablas: `escuelas`, `estudiantes`, `citas` y `registros_acceso`, creadas con Alembic.
+- **Paso 1, base de datos:** tablas `escuelas`, `estudiantes`, `citas` y `registros_acceso`, creadas con Alembic.
+- **Paso 2, control de acceso:** `POST /acceso/validar` valida el carné por NFC, código de barras o app, y registra cada intento.
+- **Pendiente:** registro (paso 3), enlace seguro (paso 4), citas (paso 5), interfaz web (paso 6) y carné digital con documentación (paso 7).
+
+## Puesta en marcha
 
 ```bash
-docker compose up -d                 # PostgreSQL en localhost:5432
+docker compose up -d                                  # PostgreSQL en localhost:5432
 python -m venv .venv
-source .venv/bin/activate            # Windows: .venv\Scripts\activate
+source .venv/bin/activate                             # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env                 # si existe; si no, define DATABASE_URL
-alembic upgrade head                 # crea las tablas
-alembic check                        # confirma que los modelos y la base coinciden
+alembic upgrade head                                  # crea las tablas
+uvicorn app.main:app --reload                         # API en http://localhost:8000/docs
+docker compose exec db createdb -U tria tria_test     # base de pruebas (una vez)
+python -m pytest                                      # pruebas
 ```
+
+Las pruebas usan `tria_test` (o `TEST_DATABASE_URL`), borran y recrean sus tablas, y cada prueba se revierte. No tocan la base de desarrollo.
+
+## Estructura
+
+| Ruta | Contenido |
+| --- | --- |
+| `app/main.py` | Instancia de FastAPI, routers y `/health` |
+| `app/config.py` | Variables de entorno (`DATABASE_URL`, `SECRET_KEY`, `ENLACE_EXPIRA_MINUTOS`) |
+| `app/database.py` | Engine, sesión por petición y base declarativa |
+| `app/models.py` | Escuelas, estudiantes, citas y registros de acceso |
+| `app/routers/acceso.py` | Endpoint de validación de acceso |
+| `app/services/verificacion.py` | Lógica de validación de la credencial |
+| `migrations/` | Migraciones de Alembic |
+| `tests/` | Pruebas automatizadas |
+| `docs/decisiones.md` | Decisiones, reglas por defecto y puntos pendientes |
