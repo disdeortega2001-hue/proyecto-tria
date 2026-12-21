@@ -9,6 +9,7 @@ Este archivo registra las decisiones técnicas y las reglas por defecto. Cada de
 | 2026-12-21 | Sin verificación por huella dactilar | Protocolo, sección 2.1 |
 | 2026-12-21 | Acceso con carné NFC como método principal; código de barras como respaldo; la app como respaldo digital | Protocolo, sección 3, y confirmación del equipo |
 | 2026-12-21 | Alcance inicial: API de verificación con esquema tipo CRM | Protocolo, sección 1 |
+| 2026-12-21 | Usuario del estudiante: su número de cédula. Entra con su cédula y un código de 6 dígitos enviado a su correo institucional. La cédula sola nunca da acceso. | Indicación del equipo |
 | 2026-12-21 | Stack: Python 3.10+, FastAPI, PostgreSQL 16, SQLAlchemy 2, Alembic, PyJWT, Pytest | Propuesta del equipo de desarrollo |
 
 ## Decisiones tomadas por el desarrollo
