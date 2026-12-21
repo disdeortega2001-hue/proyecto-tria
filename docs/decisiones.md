@@ -30,6 +30,21 @@ El equipo delegó estas decisiones en el desarrollo. Pueden cambiar sin rehacer 
 | Notificación de la cita | Correo institucional. SMS solo si hay presupuesto. | Sin costo adicional para la institución. |
 | Despliegue | Servidor institucional con HTTPS. Terminal de portería en la red interna. | El enlace seguro debe abrirse desde el teléfono del estudiante. |
 
+## Principio rector: seguridad sin complicar el uso
+
+Cada control de seguridad debe tener un costo de uso mínimo para el estudiante. Si una medida obliga a memorizar o hacer pasos extra sin un beneficio real, se rediseña.
+
+| Quién | Cómo entra | Seguridad | Facilidad |
+| --- | --- | --- | --- |
+| Estudiante | Código de 6 dígitos al correo institucional, sin contraseña | Código con vencimiento y bloqueo; solo correos institucionales | Un código por correo, sin crear contraseñas |
+| Estudiante (enlace de cita) | Enlace que llega por correo | Un solo uso, vence a los 30 minutos, sin datos personales en la dirección | Abre directo en el teléfono |
+| Estudiante (carné digital) | Sesión con código por correo; se recuerda en el dispositivo | Sesión corta; el carné no muestra datos personales | No necesita volver a escribir el código en cada visita |
+| Jefe de escuela | Correo institucional y contraseña | Hash de contraseña, bloqueo tras varios intentos, cierre por inactividad | Pantalla de inicio simple; mensajes claros |
+| Portería (terminal) | Clave propia del terminal | Solo puede validar; no puede listar estudiantes; límites de uso | Escanear y leer, sin iniciar sesión por cada persona |
+| Administración | Correo institucional, contraseña y código al correo | Doble factor obligatorio | Solo para pocas personas |
+
+Reglas comunes: HTTPS en todo el sistema; errores que no revelen si un documento existe; la portería solo ve estado, tipo de ingreso y horario, nunca dirección ni teléfono; todas las acciones sensibles quedan en auditoría.
+
 ## Reglas de acceso (paso 2)
 
 | Regla | Valor | Dónde está en el código |
