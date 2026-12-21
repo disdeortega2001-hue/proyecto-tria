@@ -3,9 +3,10 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select
 
 from app.models import Escuela, Estudiante
-from app.services import registro as servicio
+from app.services import codigos
 
 CODIGO = "123456"
+DOCUMENTO = "V-20111222"
 
 
 def _escuela(db) -> Escuela:
@@ -19,7 +20,7 @@ def _escuela(db) -> Escuela:
 
 def _datos(escuela_id: int, **cambios) -> dict:
     datos = {
-        "documento": "V-20111222",
+        "documento": DOCUMENTO,
         "nombres": "Luis",
         "apellidos": "Martínez",
         "correo": "luis.martinez@ejemplo.edu",
@@ -32,13 +33,17 @@ def _datos(escuela_id: int, **cambios) -> dict:
 
 
 def _registrar(cliente, db, monkeypatch, **cambios):
-    monkeypatch.setattr(servicio, "generar_codigo", lambda: CODIGO)
+    monkeypatch.setattr(codigos, "generar_codigo", lambda: CODIGO)
     escuela = _escuela(db)
     return cliente.post("/registro/formulario", data=_datos(escuela.id, **cambios))
 
 
-def _estudiante(db) -> Estudiante:
-    return db.scalars(select(Estudiante).where(Estudiante.documento == "V-20111222")).one()
+def _estudiante(db, documento: str = DOCUMENTO) -> Estudiante:
+    return db.scalars(select(Estudiante).where(Estudiante.documento == documento)).one()
+
+
+def _total_estudiantes(db) -> int:
+    return len(db.scalars(select(Estudiante)).all())
 
 
 def test_qr_devuelve_svg(cliente):
@@ -66,10 +71,18 @@ def test_registro_crea_estudiante_inactivo_con_codigo_firmado(cliente, db, monke
     estudiante = _estudiante(db)
     assert estudiante.activo is False
     assert estudiante.correo_verificado is False
-    assert estudiante.codigo_barras == "V-20111222"
     assert estudiante.semestre == 3
     assert estudiante.codigo_hash is not None
-    assert estudiante.codigo_hash != CODIGO
+    assert CODIGO not in estudiante.codigo_hash
+
+
+def test_codigo_de_barras_es_aleatorio_y_no_la_cedula(cliente, db, monkeypatch):
+    _registrar(cliente, db, monkeypatch)
+
+    estudiante = _estudiante(db)
+    assert estudiante.codigo_barras != DOCUMENTO
+    assert DOCUMENTO not in estudiante.codigo_barras
+    assert len(estudiante.codigo_barras) == 10
 
 
 def test_correo_fuera_del_dominio_institucional_se_rechaza(cliente, db, monkeypatch):
@@ -77,22 +90,35 @@ def test_correo_fuera_del_dominio_institucional_se_rechaza(cliente, db, monkeypa
 
     assert respuesta.status_code == 400
     assert "@ejemplo.edu" in respuesta.text
-    assert db.scalars(select(Estudiante)).all() == []
+    assert _total_estudiantes(db) == 0
 
 
-def test_documento_repetido_se_rechaza(cliente, db, monkeypatch):
+def test_documento_repetido_responde_igual_y_no_duplica(cliente, db, monkeypatch):
+    primera = _registrar(cliente, db, monkeypatch)
+    segunda = _registrar(cliente, db, monkeypatch, correo="otro@ejemplo.edu")
+
+    assert segunda.status_code == primera.status_code == 200
+    assert "Te enviamos un código" in segunda.text
+    assert "Ya existe" not in segunda.text
+    assert _total_estudiantes(db) == 1
+    assert _estudiante(db).correo == "luis.martinez@ejemplo.edu"
+
+
+def test_documento_ya_verificado_no_reenvia_codigo(cliente, db, monkeypatch):
+    _registrar(cliente, db, monkeypatch)
+    cliente.post("/registro/verificar", data={"documento": DOCUMENTO, "codigo": CODIGO})
+    antes = _estudiante(db).codigo_hash
+
     _registrar(cliente, db, monkeypatch)
 
-    respuesta = _registrar(cliente, db, monkeypatch, correo="otro@ejemplo.edu")
-
-    assert respuesta.status_code == 409
-    assert "Ya existe" in respuesta.text
+    assert _estudiante(db).codigo_hash == antes
+    assert _estudiante(db).activo is True
 
 
 def test_codigo_correcto_activa_al_estudiante(cliente, db, monkeypatch):
     _registrar(cliente, db, monkeypatch)
 
-    respuesta = cliente.post("/registro/verificar", data={"documento": "V-20111222", "codigo": CODIGO})
+    respuesta = cliente.post("/registro/verificar", data={"documento": DOCUMENTO, "codigo": CODIGO})
 
     assert respuesta.status_code == 200
     assert "Correo verificado" in respuesta.text
@@ -106,10 +132,10 @@ def test_codigo_incorrecto_suma_intentos_y_luego_bloquea(cliente, db, monkeypatc
     _registrar(cliente, db, monkeypatch)
 
     for _ in range(5):
-        respuesta = cliente.post("/registro/verificar", data={"documento": "V-20111222", "codigo": "000000"})
+        respuesta = cliente.post("/registro/verificar", data={"documento": DOCUMENTO, "codigo": "000000"})
         assert respuesta.status_code == 400
 
-    bloqueado = cliente.post("/registro/verificar", data={"documento": "V-20111222", "codigo": CODIGO})
+    bloqueado = cliente.post("/registro/verificar", data={"documento": DOCUMENTO, "codigo": CODIGO})
 
     assert bloqueado.status_code == 429
     assert "Demasiados intentos" in bloqueado.text
@@ -124,7 +150,7 @@ def test_codigo_vencido_no_sirve(cliente, db, monkeypatch):
     estudiante.codigo_expira = datetime.now(timezone.utc) - timedelta(minutes=1)
     db.commit()
 
-    respuesta = cliente.post("/registro/verificar", data={"documento": "V-20111222", "codigo": CODIGO})
+    respuesta = cliente.post("/registro/verificar", data={"documento": DOCUMENTO, "codigo": CODIGO})
 
     assert respuesta.status_code == 400
     assert "venció" in respuesta.text
@@ -134,17 +160,26 @@ def test_codigo_vencido_no_sirve(cliente, db, monkeypatch):
 def test_reenviar_reinicia_los_intentos(cliente, db, monkeypatch):
     _registrar(cliente, db, monkeypatch)
     for _ in range(5):
-        cliente.post("/registro/verificar", data={"documento": "V-20111222", "codigo": "000000"})
+        cliente.post("/registro/verificar", data={"documento": DOCUMENTO, "codigo": "000000"})
 
-    respuesta = cliente.post("/registro/reenviar", data={"documento": "V-20111222"})
-    aceptado = cliente.post("/registro/verificar", data={"documento": "V-20111222", "codigo": CODIGO})
+    respuesta = cliente.post("/registro/reenviar", data={"documento": DOCUMENTO})
+    aceptado = cliente.post("/registro/verificar", data={"documento": DOCUMENTO, "codigo": CODIGO})
 
     assert respuesta.status_code == 200
     assert aceptado.status_code == 200
     assert _estudiante(db).activo is True
 
 
-def test_verificar_sin_registro_responde_404(cliente):
+def test_verificar_documento_desconocido_responde_generico(cliente):
     respuesta = cliente.post("/registro/verificar", data={"documento": "V-99999999", "codigo": CODIGO})
 
-    assert respuesta.status_code == 404
+    assert respuesta.status_code == 400
+    assert "no es válido o venció" in respuesta.text
+    assert "No existe" not in respuesta.text
+
+
+def test_reenviar_documento_desconocido_responde_igual(cliente):
+    respuesta = cliente.post("/registro/reenviar", data={"documento": "V-99999999"})
+
+    assert respuesta.status_code == 200
+    assert "Si el documento tiene un registro pendiente" in respuesta.text

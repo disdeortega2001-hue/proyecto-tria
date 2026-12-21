@@ -25,7 +25,12 @@ El equipo delegó estas decisiones en el desarrollo. Pueden cambiar sin rehacer 
 | Activación | El estudiante queda activo solo cuando verifica su correo. | Garantiza que el correo sea real antes de permitir el acceso. |
 | Código de QR | Uno solo para la institución, que apunta al formulario. | El estudiante aún no tiene registro cuando escanea el QR. |
 | Estudiante inactivo | Se bloquea el acceso y se muestra su estado. | Es lo más seguro. |
-| Código de barras | Es el número de documento del estudiante. | Un solo dato para identificar al estudiante en el carné y en la app. |
+| Código de barras | Identificador aleatorio de 10 caracteres, generado al registrar. Nunca es la cédula. | Si la cédula fuera el código de barras, una foto del carné daría acceso. |
+| Respuestas sin enumeración | Registrar una cédula existente, reenviar un código o verificar una cédula desconocida responden igual que un caso normal. | Evita que alguien descubra quién está registrado. |
+| Código del carné digital | Formato `IDENTIFICADOR-CODIGO`. El código de 6 dígitos cambia cada 60 segundos, se firma con HMAC y acepta la ventana actual y la anterior. | Una captura de pantalla sirve solo unos segundos. |
+| Sesión del estudiante | JWT firmado en cookie HttpOnly, SameSite=Lax, con vencimiento de 12 horas. La cookie es segura (solo HTTPS) cuando `COOKIE_SEGURA=true`. | El código por correo se pide una vez por sesión; no se guarda contraseña. |
+| Enlace de cita | JWT con propósito `cita`, vence en 30 minutos. Su identificador queda en `enlaces_seguros` y se consume una sola vez. `validar_enlace` no consume; `consumir_enlace` sí. | La pantalla puede recargarse sin perder el enlace, y la confirmación lo gasta una sola vez. |
+| Clave de firma | `SECRET_KEY` en `.env`, de al menos 32 caracteres en producción. | Firma códigos, sesiones y enlaces. |
 | Carné NFC | Se lee por `estudiantes.nfc_uid`. La institución registra el UID al emitir el carné (fase 2). | Es el método principal confirmado por el equipo. |
 | Acceso de los jefes de escuela | Cuentas creadas por administración, con contraseña guardada con hash. | Evita registros libres de personas sin autorización. |
 | Notificación de la cita | Correo institucional. SMS solo si hay presupuesto. | Sin costo adicional para la institución. |
@@ -51,7 +56,9 @@ Reglas comunes: HTTPS en todo el sistema; errores que no revelen si un documento
 | Regla | Valor | Dónde está en el código |
 | --- | --- | --- |
 | Carné NFC | Se lee por `estudiantes.nfc_uid` | `app/services/verificacion.py` |
-| Código de barras y carné digital | Usan `estudiantes.codigo_barras` (el documento) | `app/services/verificacion.py` |
+| Código de barras | Valor de `estudiantes.codigo_barras` (identificador aleatorio) | `app/services/verificacion.py` |
+| Carné digital (app) | `IDENTIFICADOR-CODIGO`; el código debe ser de la ventana actual o la anterior | `app/services/verificacion.py`, `app/services/seguridad.py` |
+| Ingreso del estudiante | Cédula + código por correo; cookie de sesión; `GET /carne` muestra el QR | `app/routers/ingreso.py`, `app/routers/carne.py` |
 | Permiso de acceso | Se concede si la credencial existe y el estudiante está activo | `app/services/verificacion.py` |
 | Horario académico | Texto libre hasta que se defina su formato | `estudiantes.horario_academico` |
 | Registro de intentos | Cada validación, permitida o no, queda en `registros_acceso` | `app/services/verificacion.py` |
@@ -63,3 +70,6 @@ Reglas comunes: HTTPS en todo el sistema; errores que no revelen si un documento
 3. Formato del horario académico.
 4. Modelo del lector y del terminal de portería.
 5. Servidor institucional: si existe y quién lo administra.
+6. Límite de envíos de código: hoy no hay límite por tiempo, así que alguien podría llenar el correo de un estudiante. Recomendación: un código nuevo cada 60 segundos por cédula, en el paso 6.
+7. Revocar sesiones: la sesión es un JWT sin estado, así que no se puede cerrar desde el servidor antes de que venza. Opciones: guardar un contador de sesión en la base (paso 6) o bajar el vencimiento.
+8. Bloqueo por intentos: 5 códigos errados bloquean ese código, y un atacante podría bloquear a un estudiante a propósito. Es un compromiso aceptado; se revisará con la portería.

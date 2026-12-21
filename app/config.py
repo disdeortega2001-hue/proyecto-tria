@@ -4,9 +4,15 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://tria:tria@localhost:5432/tria"
-    secret_key: str = "cambiar-en-produccion"
+    # Clave de firma (códigos, enlaces y sesiones). En producción debe definirse en .env con al menos 32 caracteres.
+    secret_key: str = "desarrollo-solo-cambiar-por-una-clave-de-32-o-mas-caracteres"
     base_url: str = "http://localhost:8000"
-    enlace_expira_minutos: int = 30
+    enlace_expira_minutos: int = 30  # enlace de la cita: un solo uso
+
+    # Sesión del estudiante (carné digital)
+    sesion_expira_horas: int = 12
+    cookie_segura: bool = False  # en producción, True (solo HTTPS)
+    codigo_rotativo_segundos: int = 60  # el código del carné digital cambia cada minuto
 
     # Registro: solo se aceptan correos del dominio institucional
     dominio_correo: str = "ejemplo.edu"

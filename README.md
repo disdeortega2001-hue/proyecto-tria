@@ -8,8 +8,11 @@ El protocolo del proyecto está en https://claude.ai/artifact/CsQ4TARRABuy2bvDcd
 
 - **Paso 1, base de datos:** tablas `escuelas`, `estudiantes`, `citas` y `registros_acceso`, creadas con Alembic.
 - **Paso 2, control de acceso:** `POST /acceso/validar` valida el carné NFC, el código de barras o la app, y registra cada intento.
-- **Paso 3, registro:** QR de la institución, formulario, verificación del correo institucional con código de 6 dígitos, y activación del estudiante.
-- **Pendiente:** enlace seguro (paso 4), citas y vista de jefes de escuela (paso 5), interfaz web completa (paso 6) y carné digital con documentación (paso 7).
+- **Paso 3, registro:** QR de la institución, formulario, verificación del correo institucional con código de 6 dígitos, y activación del estudiante. Las respuestas no revelan si una cédula ya está registrada.
+- **Paso 4, enlace seguro:** token JWT de un solo uso (30 minutos), con `validar_enlace` y `consumir_enlace`.
+- **Ingreso y carné digital:** el estudiante entra con su cédula y un código al correo (`/ingreso`). Luego ve su QR en `/carne`, que cambia cada 60 segundos y se valida en `/acceso/validar` con el método `app`.
+- **Pendiente:** citas y vista de jefes de escuela (paso 5), interfaz web completa (paso 6) y documentación final de pruebas (paso 7).
+- **Antes de producción:** definir `SECRET_KEY` (32 caracteres o más) y `COOKIE_SEGURA=true` en `.env`, con HTTPS.
 
 ## Puesta en marcha
 
@@ -37,12 +40,17 @@ Las pruebas usan `tria_test` (o `TEST_DATABASE_URL`), borran y recrean sus tabla
 | `app/database.py` | Engine, sesión por petición y base declarativa |
 | `app/models.py` | Escuelas, estudiantes, citas y registros de acceso |
 | `app/routers/registro.py` | QR, formulario, verificación y reenvío de código |
+| `app/routers/ingreso.py` | Ingreso con cédula y código al correo; cookie de sesión |
+| `app/routers/carne.py` | Carné digital con QR rotativo |
 | `app/routers/acceso.py` | Endpoint de validación de acceso |
 | `app/routers/citas.py` | Citas y vista de jefes de escuela (pendiente) |
+| `app/services/codigos.py` | Códigos de 6 dígitos firmados, con vencimiento y bloqueo |
+| `app/services/seguridad.py` | Firmas HMAC y código rotativo del carné |
 | `app/services/registro.py` | Reglas del registro y de la verificación |
+| `app/services/ingreso.py` | Ingreso del estudiante y sesiones |
 | `app/services/verificacion.py` | Reglas del control de acceso |
 | `app/services/correo.py` | Envío de correos (consola en desarrollo, SMTP en producción) |
-| `app/services/enlaces.py` | Enlace seguro con vencimiento (pendiente) |
+| `app/services/enlaces.py` | Enlace seguro de un solo uso para la cita |
 | `app/templates/` | Pantallas del registro y plantilla base |
 | `migrations/` | Migraciones de Alembic |
 | `tests/` | Pruebas automatizadas |

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block titulo %}Ingresar · TRIA{% endblock %}
+{% block contenido %}
+  <h1>Ingresar a TRIA</h1>
+  <p>Escribe tu cédula. Te enviaremos un código de 6 dígitos a tu correo institucional.</p>
+  <form method="post" action="/ingreso">
+    <p><label>Cédula <input name="documento" required minlength="5" maxlength="30" autocomplete="username"></label></p>
+    <button type="submit">Enviar código</button>
+  </form>
+{% endblock %}

@@ -78,11 +78,11 @@ def test_credencial_desconocida_niega_el_acceso(cliente, db):
 def test_cada_intento_queda_registrado(cliente, db):
     _estudiante(db)
 
-    cliente.post("/acceso/validar", json={"valor": "V-12345678", "metodo": "app"})
+    cliente.post("/acceso/validar", json={"valor": "V-12345678", "metodo": "codigo_barras"})
     cliente.post("/acceso/validar", json={"valor": "no-existe", "metodo": "nfc"})
 
     registros = db.scalars(select(RegistroAcceso).order_by(RegistroAcceso.id)).all()
-    assert [(r.metodo, r.permitido) for r in registros] == [("app", True), ("nfc", False)]
+    assert [(r.metodo, r.permitido) for r in registros] == [("codigo_barras", True), ("nfc", False)]
     assert registros[1].estudiante_id is None
     assert db.scalar(select(func.count()).select_from(RegistroAcceso)) == 2
 

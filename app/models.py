@@ -60,6 +60,17 @@ class Cita(Base):
     estudiante: Mapped[Estudiante] = relationship(back_populates="citas")
 
 
+class EnlaceSeguro(Base):
+    """Enlace de un solo uso para agendar la cita. Solo guarda el identificador (jti)."""
+
+    __tablename__ = "enlaces_seguros"
+
+    jti: Mapped[str] = mapped_column(String(64), primary_key=True)
+    estudiante_id: Mapped[int] = mapped_column(ForeignKey("estudiantes.id"))
+    expira_en: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    usado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class RegistroAcceso(Base):
     __tablename__ = "registros_acceso"
 

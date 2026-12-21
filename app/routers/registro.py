@@ -97,11 +97,7 @@ def verificar(
 @router.post("/reenviar")
 def reenviar(request: Request, documento: str = Form(...), db: Session = Depends(get_db)):
     """Envía un código nuevo y reinicia los intentos."""
-    try:
-        servicio.reenviar_codigo(db, documento.strip())
-    except RegistroError as error:
-        return _error(request, "registro/verificar.html", {"documento": documento}, error)
-
+    servicio.reenviar_codigo(db, documento.strip())
     return plantillas.TemplateResponse(
-        request, "registro/verificar.html", {"documento": documento, "mensaje": "Enviamos un código nuevo a tu correo."}
+        request, "registro/verificar.html", {"documento": documento, "mensaje": servicio.MENSAJE_REENVIO}
     )
