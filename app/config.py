@@ -14,6 +14,18 @@ class Settings(BaseSettings):
     cookie_segura: bool = False  # en producción, True (solo HTTPS)
     codigo_rotativo_segundos: int = 60  # el código del carné digital cambia cada minuto
 
+    # Agenda de citas (hora local de Venezuela)
+    zona_horaria: str = "America/Caracas"
+    citas_hora_inicio: int = 8  # 08:00
+    citas_hora_fin: int = 17  # hasta las 17:00 (no inclusive)
+    citas_duracion_minutos: int = 20
+    citas_dias: int = 10  # días hábiles que se muestran al estudiante
+
+    # Jefes de escuela
+    sesion_jefe_horas: int = 8
+    jefe_intentos_max: int = 5
+    jefe_bloqueo_minutos: int = 15
+
     # Registro: solo se aceptan correos del dominio institucional
     dominio_correo: str = "ejemplo.edu"
     codigo_expira_minutos: int = 15

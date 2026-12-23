@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block titulo %}Cita confirmada · TRIA{% endblock %}
+{% block contenido %}
+  <h1>Cita confirmada</h1>
+  <p>Tu cita está programada para <strong>{{ cuando }}</strong>.</p>
+  <p>Motivo: {{ motivo }}</p>
+  <p>Te enviamos la confirmación a tu correo institucional.</p>
+{% endblock %}

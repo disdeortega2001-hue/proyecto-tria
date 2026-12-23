@@ -11,7 +11,10 @@ El protocolo del proyecto está en https://claude.ai/artifact/CsQ4TARRABuy2bvDcd
 - **Paso 3, registro:** QR de la institución, formulario, verificación del correo institucional con código de 6 dígitos, y activación del estudiante. Las respuestas no revelan si una cédula ya está registrada.
 - **Paso 4, enlace seguro:** token JWT de un solo uso (30 minutos), con `validar_enlace` y `consumir_enlace`.
 - **Ingreso y carné digital:** el estudiante entra con su cédula y un código al correo (`/ingreso`). Luego ve su QR en `/carne`, que cambia cada 60 segundos y se valida en `/acceso/validar` con el método `app`.
-- **Pendiente:** citas y vista de jefes de escuela (paso 5), interfaz web completa (paso 6) y documentación final de pruebas (paso 7).
+- **Paso 5, citas:** el estudiante pide su enlace con la cédula, lo recibe por correo, elige un horario de la agenda y escribe el motivo. Un índice único impide dobles reservas.
+- **Paso 5, agenda de jefes:** los jefes de escuela entran con correo y contraseña y ven solo las citas de su escuela. Se pueden marcar como atendidas o canceladas.
+- **Administración:** `python -m app.admin crear-jefe ...` crea las cuentas de jefes desde la terminal.
+- **Pendiente:** interfaz web completa y límites de envío (paso 6 del desarrollo), y documentación final de pruebas (paso 7 del desarrollo).
 - **Antes de producción:** definir `SECRET_KEY` (32 caracteres o más) y `COOKIE_SEGURA=true` en `.env`, con HTTPS.
 
 ## Puesta en marcha
@@ -43,7 +46,12 @@ Las pruebas usan `tria_test` (o `TEST_DATABASE_URL`), borran y recrean sus tabla
 | `app/routers/ingreso.py` | Ingreso con cédula y código al correo; cookie de sesión |
 | `app/routers/carne.py` | Carné digital con QR rotativo |
 | `app/routers/acceso.py` | Endpoint de validación de acceso |
-| `app/routers/citas.py` | Citas y vista de jefes de escuela (pendiente) |
+| `app/routers/citas.py` | Solicitud del enlace, horarios y programación de la cita |
+| `app/routers/jefes.py` | Ingreso de jefes y agenda por escuela |
+| `app/admin.py` | Herramientas de administración (cuentas de jefes) |
+| `app/services/citas.py` | Horarios, reservas y cambios de estado de las citas |
+| `app/services/jefes.py` | Acceso y sesiones de los jefes de escuela |
+| `app/services/contrasenas.py` | Hash de contraseñas con scrypt |
 | `app/services/codigos.py` | Códigos de 6 dígitos firmados, con vencimiento y bloqueo |
 | `app/services/seguridad.py` | Firmas HMAC y código rotativo del carné |
 | `app/services/registro.py` | Reglas del registro y de la verificación |

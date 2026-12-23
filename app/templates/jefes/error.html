@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block titulo %}No se pudo completar · TRIA{% endblock %}
+{% block contenido %}
+  <h1>No se pudo completar</h1>
+  <p role="alert"><strong>{{ error }}</strong></p>
+  <p><a href="/jefes/agenda">Volver a la agenda</a></p>
+{% endblock %}

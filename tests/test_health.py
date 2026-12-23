@@ -10,7 +10,3 @@ def test_health_responde_ok():
     assert respuesta.status_code == 200
     assert respuesta.json() == {"estado": "ok"}
 
-
-def test_endpoints_pendientes_responden_501():
-    assert cliente.post("/citas").status_code == 501
-    assert cliente.get("/citas/escuela/1").status_code == 501

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titulo %}Agendar cita · TRIA{% endblock %}
+{% block contenido %}
+  <h1>Agendar una cita</h1>
+  {% if mensaje %}<p>{{ mensaje }}</p>{% endif %}
+  <p>Escribe tu cédula. Te enviaremos a tu correo un enlace para elegir el horario. Vence en 30 minutos.</p>
+  <form method="post" action="/citas/solicitar">
+    <p><label>Cédula <input name="documento" required minlength="5" maxlength="30" autocomplete="username"></label></p>
+    <button type="submit">Enviar enlace</button>
+  </form>
+{% endblock %}

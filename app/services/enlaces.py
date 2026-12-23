@@ -53,7 +53,7 @@ def _decodificar(token: str) -> dict:
 def validar_enlace(db: Session, token: str) -> int:
     """Devuelve el estudiante_id si el token es válido, no venció y no se ha usado."""
     datos = _decodificar(token)
-    registro = db.get(EnlaceSeguro, datos["jti"])
+    registro = db.get(EnlaceSeguro, datos["jti"], populate_existing=True)
     if registro is None or registro.usado_en is not None:
         raise EnlaceError("El enlace no es válido o venció.")
 
@@ -64,16 +64,16 @@ def validar_enlace(db: Session, token: str) -> int:
 
 
 def consumir_enlace(db: Session, token: str) -> int:
-    """Valida el token y lo marca como usado en una sola operación atómica."""
+    """Marca el token como usado. No hace commit: lo confirma quien llama, junto con su operación."""
     estudiante_id = validar_enlace(db, token)
     datos = _decodificar(token)
     resultado = db.execute(
         update(EnlaceSeguro)
         .where(EnlaceSeguro.jti == datos["jti"], EnlaceSeguro.usado_en.is_(None))
         .values(usado_en=datetime.now(timezone.utc))
+        .execution_options(synchronize_session=False)
     )
     if resultado.rowcount != 1:
-        db.rollback()
         raise EnlaceError("El enlace no es válido o venció.")
-    db.commit()
+    db.flush()
     return estudiante_id

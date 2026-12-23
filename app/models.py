@@ -4,7 +4,7 @@ Los campos exactos siguen pendientes de confirmar (sección 5 del protocolo).
 """
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -49,15 +49,43 @@ class Estudiante(Base):
 
 class Cita(Base):
     __tablename__ = "citas"
+    # Dos citas activas no pueden ocupar el mismo horario en la misma escuela.
+    # Las canceladas o atendidas no bloquean el horario.
+    __table_args__ = (
+        Index(
+            "uq_cita_programada_escuela_horario",
+            "escuela_id",
+            "fecha_hora",
+            unique=True,
+            postgresql_where=text("estado = 'programada'"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     estudiante_id: Mapped[int] = mapped_column(ForeignKey("estudiantes.id"))
     escuela_id: Mapped[int] = mapped_column(ForeignKey("escuelas.id"))
     motivo: Mapped[str] = mapped_column(Text)
     fecha_hora: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    estado: Mapped[str] = mapped_column(String(20), default="pendiente")  # pendiente | confirmada | cancelada
+    estado: Mapped[str] = mapped_column(String(20), default="programada")  # programada | atendida | cancelada
 
     estudiante: Mapped[Estudiante] = relationship(back_populates="citas")
+
+
+class JefeEscuela(Base):
+    """Cuenta de un jefe de escuela. La crea administración; la contraseña se guarda con hash."""
+
+    __tablename__ = "jefes_escuela"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    correo: Mapped[str] = mapped_column(String(160), unique=True)
+    nombres: Mapped[str] = mapped_column(String(120))
+    contrasena_hash: Mapped[str] = mapped_column(String(255))
+    escuela_id: Mapped[int] = mapped_column(ForeignKey("escuelas.id"))
+    activo: Mapped[bool] = mapped_column(Boolean, default=True)
+    intentos_fallidos: Mapped[int] = mapped_column(Integer, default=0)
+    bloqueado_hasta: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    escuela: Mapped[Escuela] = relationship()
 
 
 class EnlaceSeguro(Base):

@@ -31,6 +31,15 @@ El equipo delegó estas decisiones en el desarrollo. Pueden cambiar sin rehacer 
 | Sesión del estudiante | JWT firmado en cookie HttpOnly, SameSite=Lax, con vencimiento de 12 horas. La cookie es segura (solo HTTPS) cuando `COOKIE_SEGURA=true`. | El código por correo se pide una vez por sesión; no se guarda contraseña. |
 | Enlace de cita | JWT con propósito `cita`, vence en 30 minutos. Su identificador queda en `enlaces_seguros` y se consume una sola vez. `validar_enlace` no consume; `consumir_enlace` sí. | La pantalla puede recargarse sin perder el enlace, y la confirmación lo gasta una sola vez. |
 | Clave de firma | `SECRET_KEY` en `.env`, de al menos 32 caracteres en producción. | Firma códigos, sesiones y enlaces. |
+| Flujo de la cita | El estudiante pide el enlace con su cédula; llega por correo; elige horario y escribe el motivo. La cita se crea en el servidor y queda `programada`. | El enlace llega al correo institucional, así que la cita solo la agenda quien puede leer ese correo. |
+| Horarios | Lunes a viernes, de 08:00 a 17:00, bloques de 20 minutos, hora de Venezuela, con al menos una hora de aviso. Se muestran los próximos 10 días hábiles. | Valores en `.env` (`CITAS_*`, `ZONA_HORARIA`) para ajustarlos sin cambiar código. |
+| Horario único | Un índice único en la base impide dos citas programadas en el mismo horario de la misma escuela. Las canceladas y atendidas no ocupan el horario. | La regla no depende de que dos peticiones no coincidan en el tiempo. |
+| Una cita vigente por estudiante | Un estudiante no puede tener dos citas programadas a la vez. | Evita que una persona acapare la agenda. |
+| Enlace y cita en una sola operación | Al confirmar la cita se marca el enlace como usado en la misma transacción. Si la cita falla, el enlace sigue sirviendo. | Nunca se pierde el enlace por un error de horario tomado. |
+| Cuentas de jefes | Las crea administración con `python -m app.admin crear-jefe`. La contraseña se pide por teclado y se guarda con scrypt (16 MB de memoria, sal única). Mínimo 12 caracteres. | No hay registro libre. La contraseña nunca queda en el historial de comandos. |
+| Bloqueo de jefes | Cinco errores bloquean la cuenta 15 minutos. Los mensajes no revelan si el correo existe ni si la cuenta está bloqueada. | Frena la adivinación sin dar pistas a un atacante. |
+| Agenda del jefe | Solo muestra y cambia las citas de su escuela. Estados: programada, atendida o cancelada. | Separación por escuela, como pide el protocolo. |
+| Sesión del jefe | JWT en cookie HttpOnly, 8 horas. | Es una jornada de trabajo. |
 | Carné NFC | Se lee por `estudiantes.nfc_uid`. La institución registra el UID al emitir el carné (fase 2). | Es el método principal confirmado por el equipo. |
 | Acceso de los jefes de escuela | Cuentas creadas por administración, con contraseña guardada con hash. | Evita registros libres de personas sin autorización. |
 | Notificación de la cita | Correo institucional. SMS solo si hay presupuesto. | Sin costo adicional para la institución. |
@@ -59,6 +68,9 @@ Reglas comunes: HTTPS en todo el sistema; errores que no revelen si un documento
 | Código de barras | Valor de `estudiantes.codigo_barras` (identificador aleatorio) | `app/services/verificacion.py` |
 | Carné digital (app) | `IDENTIFICADOR-CODIGO`; el código debe ser de la ventana actual o la anterior | `app/services/verificacion.py`, `app/services/seguridad.py` |
 | Ingreso del estudiante | Cédula + código por correo; cookie de sesión; `GET /carne` muestra el QR | `app/routers/ingreso.py`, `app/routers/carne.py` |
+| Citas | Paso 5 | `app/services/citas.py`, `app/routers/citas.py` |
+| Agenda de jefes | Paso 5 | `app/services/jefes.py`, `app/routers/jefes.py` |
+| Administración | Cuentas de jefes (escuelas pendientes) | `app/admin.py` |
 | Permiso de acceso | Se concede si la credencial existe y el estudiante está activo | `app/services/verificacion.py` |
 | Horario académico | Texto libre hasta que se defina su formato | `estudiantes.horario_academico` |
 | Registro de intentos | Cada validación, permitida o no, queda en `registros_acceso` | `app/services/verificacion.py` |
@@ -73,3 +85,7 @@ Reglas comunes: HTTPS en todo el sistema; errores que no revelen si un documento
 6. Límite de envíos de código: hoy no hay límite por tiempo, así que alguien podría llenar el correo de un estudiante. Recomendación: un código nuevo cada 60 segundos por cédula, en el paso 6.
 7. Revocar sesiones: la sesión es un JWT sin estado, así que no se puede cerrar desde el servidor antes de que venza. Opciones: guardar un contador de sesión en la base (paso 6) o bajar el vencimiento.
 8. Bloqueo por intentos: 5 códigos errados bloquean ese código, y un atacante podría bloquear a un estudiante a propósito. Es un compromiso aceptado; se revisará con la portería.
+9. Envíos de enlace de cita: igual que los códigos, no hay límite por tiempo. Pendiente en el paso 6.
+10. Enlace en la dirección: el token viaja en la URL de `/citas/nueva`. No contiene datos personales, pero queda en los registros del servidor. Opción: cambiarlo a un formulario con POST en la pantalla de entrada.
+11. Notificación de cambios: si el jefe cancela una cita, el estudiante no recibe correo todavía.
+12. Auditoría: los cambios de estado de las citas y los ingresos de jefes no se registran en una tabla de auditoría. Pendiente en el paso 6.

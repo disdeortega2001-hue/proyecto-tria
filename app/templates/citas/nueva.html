@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titulo %}Elige tu horario · TRIA{% endblock %}
+{% block contenido %}
+  {% if error_enlace %}
+    <h1>No podemos abrir esta cita</h1>
+    <p role="alert"><strong>{{ error_enlace }}</strong></p>
+    <p><a href="/citas/solicitar">Pedir un enlace nuevo</a></p>
+  {% else %}
+    <h1>Hola, {{ nombre }}</h1>
+    {% if error %}<p role="alert"><strong>{{ error }}</strong></p>{% endif %}
+    {% if horarios %}
+    <form method="post" action="/citas">
+      <input type="hidden" name="enlace" value="{{ enlace }}">
+      <fieldset>
+        <legend>Horarios disponibles (hora de Venezuela)</legend>
+        {% for h in horarios %}
+        <p><label><input type="radio" name="horario" value="{{ h.valor }}" required> {{ h.texto }}</label></p>
+        {% endfor %}
+      </fieldset>
+      <p><label>Motivo de la consulta
+        <textarea name="motivo" required minlength="5" maxlength="500" rows="4">{{ motivo_escrito or "" }}</textarea>
+      </label></p>
+      <button type="submit">Confirmar cita</button>
+    </form>
+    {% else %}
+      <p>No hay horarios disponibles en los próximos días. Intenta de nuevo más tarde.</p>
+    {% endif %}
+  {% endif %}
+{% endblock %}
