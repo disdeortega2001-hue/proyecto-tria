@@ -4,10 +4,11 @@ Las tablas se crean con migraciones de Alembic: `alembic upgrade head`.
 """
 from fastapi import FastAPI
 
-from app.routers import acceso, carne, citas, ingreso, jefes, registro
+from app.routers import acceso, carne, citas, ingreso, inicio, jefes, registro
 
-app = FastAPI(title="TRIA", version="0.4.0")
+app = FastAPI(title="TRIA", version="0.5.0")
 
+app.include_router(inicio.router)
 app.include_router(registro.router)
 app.include_router(ingreso.router)
 app.include_router(carne.router)

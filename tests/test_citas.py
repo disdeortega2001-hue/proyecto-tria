@@ -225,3 +225,13 @@ def test_indice_impide_dos_citas_programadas_en_el_mismo_horario(db):
 
     with pytest.raises(IntegrityError):
         db.flush()
+
+
+def test_segundo_enlace_dentro_de_un_minuto_no_se_envia(db, monkeypatch):
+    estudiante = _estudiante(db, _escuela(db))
+    enviados = _capturar_correos(monkeypatch)
+
+    servicio.solicitar_enlace(db, estudiante.documento)
+    servicio.solicitar_enlace(db, estudiante.documento)
+
+    assert len(enviados) == 1

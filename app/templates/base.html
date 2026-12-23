@@ -4,8 +4,40 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block titulo %}TRIA{% endblock %}</title>
+    <style>
+      :root { --azul: #1f3864; --gris: #555; --borde: #d0d7e2; --fondo: #f6f8fb; --error: #9b1c1c; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #1a1a1a; background: var(--fondo); line-height: 1.5; }
+      header { background: var(--azul); color: #fff; padding: 12px 20px; }
+      header a { color: #fff; text-decoration: none; font-weight: 600; margin-right: 16px; }
+      header a:focus, main a:focus, button:focus, input:focus, textarea:focus { outline: 3px solid #f0b400; outline-offset: 2px; }
+      main { max-width: 760px; margin: 24px auto; padding: 24px; background: #fff; border: 1px solid var(--borde); border-radius: 10px; }
+      h1 { color: var(--azul); font-size: 1.6rem; margin-top: 0; }
+      label { display: block; margin: 8px 0 4px; font-weight: 600; }
+      input, textarea { width: 100%; max-width: 420px; padding: 10px; font: inherit; border: 1px solid #8a94a6; border-radius: 6px; }
+      input[type="radio"] { width: auto; max-width: none; margin-right: 8px; }
+      textarea { max-width: 100%; }
+      button, .boton { display: inline-block; margin: 8px 8px 8px 0; padding: 10px 18px; font: inherit; font-weight: 600; color: #fff; background: var(--azul); border: 0; border-radius: 6px; cursor: pointer; text-decoration: none; }
+      button.secundario { background: #5b6b84; }
+      [role="alert"] { color: var(--error); background: #fdecec; padding: 10px 14px; border-radius: 6px; }
+      table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+      th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--borde); vertical-align: top; }
+      th { color: var(--gris); font-size: 0.9rem; }
+      fieldset { border: 1px solid var(--borde); border-radius: 8px; padding: 12px 16px; }
+      .tarjetas { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 16px; }
+      .tarjeta { display: block; padding: 16px; border: 1px solid var(--borde); border-radius: 10px; color: var(--azul); text-decoration: none; background: #fff; }
+      .tarjeta strong { display: block; font-size: 1.05rem; }
+      .aviso { color: var(--gris); font-size: 0.95rem; }
+      @media (max-width: 480px) { main { margin: 0; border-radius: 0; padding: 16px; } }
+    </style>
   </head>
   <body>
+    <header>
+      <a href="/">TRIA</a>
+      <a href="/carne">Mi carné</a>
+      <a href="/citas/solicitar">Agendar cita</a>
+      <a href="/jefes/ingreso">Jefes de escuela</a>
+    </header>
     <main>
       {% block contenido %}{% endblock %}
     </main>

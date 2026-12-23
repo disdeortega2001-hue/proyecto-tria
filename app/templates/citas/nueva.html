@@ -1,6 +1,10 @@
 {% extends "base.html" %}
 {% block titulo %}Elige tu horario · TRIA{% endblock %}
 {% block contenido %}
+  <script>
+    // Quita el enlace de la barra de direcciones: el formulario ya lo lleva en un campo oculto.
+    if (window.history && window.history.replaceState) { window.history.replaceState(null, "", "/citas/nueva"); }
+  </script>
   {% if error_enlace %}
     <h1>No podemos abrir esta cita</h1>
     <p role="alert"><strong>{{ error_enlace }}</strong></p>

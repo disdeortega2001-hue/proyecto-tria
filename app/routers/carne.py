@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.routers.ingreso import COOKIE_SESION
+from app.services import citas as servicio_citas
 from app.services import ingreso
 from app.services.seguridad import codigo_rotativo, ventana_actual
 
@@ -30,6 +31,24 @@ def carne(request: Request, db: Session = Depends(get_db)):
         request,
         "carne/carne.html",
         {"estudiante": estudiante, "escuela": estudiante.escuela.nombre},
+    )
+
+
+@router.post("/agendar")
+def pedir_enlace_de_cita(request: Request, db: Session = Depends(get_db)):
+    """Envía al correo institucional el enlace para agendar la cita (el estudiante ya tiene sesión)."""
+    estudiante = ingreso.estudiante_de_sesion(db, request.cookies.get(COOKIE_SESION))
+    if estudiante is None:
+        return RedirectResponse("/ingreso", status_code=303)
+    servicio_citas.solicitar_enlace(db, estudiante.documento)
+    return plantillas.TemplateResponse(
+        request,
+        "carne/carne.html",
+        {
+            "estudiante": estudiante,
+            "escuela": estudiante.escuela.nombre,
+            "mensaje": "Si tu registro está verificado, te enviamos el enlace para agendar a tu correo institucional.",
+        },
     )
 
 

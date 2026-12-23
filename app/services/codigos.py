@@ -16,18 +16,28 @@ from app.models import Estudiante
 from app.services.seguridad import firmar
 
 MENSAJE_CODIGO = "El código no es válido o venció. Solicita uno nuevo."
+COOLDOWN = timedelta(seconds=60)  # tiempo mínimo entre dos códigos para la misma cédula
 
 
 def generar_codigo() -> str:
     return f"{secrets.randbelow(1_000_000):06d}"
 
 
+def en_espera(estudiante: Estudiante) -> bool:
+    """True si se envió un código hace menos de COOLDOWN. Quien llama no debe enviar otro."""
+    if estudiante.codigo_enviado_en is None:
+        return False
+    return datetime.now(timezone.utc) - estudiante.codigo_enviado_en < COOLDOWN
+
+
 def preparar(estudiante: Estudiante) -> str:
     """Crea un código nuevo para el estudiante. El llamador debe hacer commit."""
+    ahora = datetime.now(timezone.utc)
     codigo = generar_codigo()
     estudiante.codigo_hash = firmar(f"codigo:{codigo}")
-    estudiante.codigo_expira = datetime.now(timezone.utc) + timedelta(minutes=settings.codigo_expira_minutos)
+    estudiante.codigo_expira = ahora + timedelta(minutes=settings.codigo_expira_minutos)
     estudiante.codigo_intentos = 0
+    estudiante.codigo_enviado_en = ahora
     return codigo
 
 

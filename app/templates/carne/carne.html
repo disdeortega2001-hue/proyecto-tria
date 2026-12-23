@@ -3,10 +3,14 @@
 {% block contenido %}
   <h1>{{ estudiante.nombres }} {{ estudiante.apellidos }}</h1>
   <p>{{ escuela }} · Semestre {{ estudiante.semestre }}</p>
+  {% if mensaje %}<p role="status">{{ mensaje }}</p>{% endif %}
   <p>Muestra este código en la portería. Cambia cada minuto.</p>
   <img id="qr" src="/carne/qr" alt="Código QR del carné digital" width="260" height="260">
+  <form method="post" action="/carne/agendar">
+    <button type="submit">Enviarme enlace para agendar una cita</button>
+  </form>
   <form method="post" action="/ingreso/salir">
-    <button type="submit">Salir</button>
+    <button type="submit" class="secundario">Cerrar sesión</button>
   </form>
   <script>
     // Refresca el QR cada 15 segundos sin recargar la página.

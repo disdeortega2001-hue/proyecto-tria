@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.database import SessionLocal
 from app.models import Escuela, JefeEscuela
+from app.services import bitacora
 from app.services.contrasenas import LONGITUD_MINIMA, hash_contrasena
 
 
@@ -34,6 +35,8 @@ def crear_jefe(db: Session, correo: str, nombres: str, escuela_id: int, clave: s
         contrasena_hash=hash_contrasena(clave),
     )
     db.add(jefe)
+    db.flush()
+    bitacora.registrar(db, "administracion", "crear_jefe", jefe.id, f"correo {correo}")
     db.commit()
     return jefe
 
@@ -43,10 +46,18 @@ def _listar_escuelas(db: Session) -> None:
         print(f"{escuela.id}\t{escuela.nombre}")
 
 
+def _mostrar_bitacora(db: Session, limite: int) -> None:
+    for registro in bitacora.ultimos(db, limite):
+        fecha = registro.fecha_hora.astimezone().strftime("%Y-%m-%d %H:%M:%S")
+        print(f"{fecha}\t{registro.actor}\t{registro.actor_id or '-'}\t{registro.accion}\t{registro.detalle or ''}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.admin", description="Administración de TRIA")
     sub = parser.add_subparsers(dest="comando", required=True)
     sub.add_parser("escuelas", help="Lista las escuelas y sus ids")
+    registro = sub.add_parser("bitacora", help="Muestra los últimos registros de auditoría")
+    registro.add_argument("--limite", type=int, default=50)
 
     jefe = sub.add_parser("crear-jefe", help="Crea la cuenta de un jefe de escuela")
     jefe.add_argument("--correo", required=True)
@@ -58,6 +69,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if argumentos.comando == "escuelas":
             _listar_escuelas(db)
+            return 0
+        if argumentos.comando == "bitacora":
+            _mostrar_bitacora(db, argumentos.limite)
             return 0
 
         clave = getpass.getpass("Contraseña del jefe: ")

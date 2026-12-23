@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models import JefeEscuela
+from app.services import bitacora
 from app.services.contrasenas import verificar_contrasena
 
 PROPOSITO = "jefe"
@@ -30,33 +31,41 @@ def autenticar(db: Session, correo: str, clave: str) -> JefeEscuela | None:
 
     if jefe is None:
         verificar_contrasena(_HASH_FICTICIO, clave)
+        bitacora.registrar(db, "jefe", "ingreso_fallido", None, f"correo no registrado: {correo.strip().lower()}")
+        db.commit()
         return None
 
     bloqueado = jefe.bloqueado_hasta is not None and jefe.bloqueado_hasta > ahora
     if not jefe.activo or bloqueado:
         verificar_contrasena(_HASH_FICTICIO, clave)
+        bitacora.registrar(db, "jefe", "ingreso_bloqueado", jefe.id)
+        db.commit()
         return None
 
     if verificar_contrasena(jefe.contrasena_hash, clave):
         jefe.intentos_fallidos = 0
         jefe.bloqueado_hasta = None
+        bitacora.registrar(db, "jefe", "ingreso", jefe.id)
         db.commit()
         return jefe
 
     jefe.intentos_fallidos += 1
+    bitacora.registrar(db, "jefe", "ingreso_fallido", jefe.id)
     if jefe.intentos_fallidos >= settings.jefe_intentos_max:
         jefe.bloqueado_hasta = ahora + timedelta(minutes=settings.jefe_bloqueo_minutos)
         jefe.intentos_fallidos = 0
+        bitacora.registrar(db, "jefe", "bloqueo", jefe.id)
     db.commit()
     return None
 
 
-def crear_sesion(jefe_id: int) -> str:
+def crear_sesion(jefe_id: int, version: int = 0) -> str:
     ahora = datetime.now(timezone.utc)
     return jwt.encode(
         {
             "tipo": PROPOSITO,
             "sub": str(jefe_id),
+            "ver": version,
             "iat": ahora,
             "exp": ahora + timedelta(hours=settings.sesion_jefe_horas),
         },
@@ -77,4 +86,13 @@ def jefe_de_sesion(db: Session, token: str | None) -> JefeEscuela | None:
     jefe = db.get(JefeEscuela, int(datos["sub"]))
     if jefe is None or not jefe.activo:
         return None
+    if datos.get("ver") != jefe.sesion_version:
+        return None
     return jefe
+
+
+def cerrar_sesion(db: Session, token: str | None) -> None:
+    jefe = jefe_de_sesion(db, token)
+    if jefe is not None:
+        jefe.sesion_version += 1
+        db.commit()

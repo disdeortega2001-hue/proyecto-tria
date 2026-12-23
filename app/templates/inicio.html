@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}TRIA · Inicio{% endblock %}
+{% block contenido %}
+  <h1>TRIA</h1>
+  <p>Registro, carné y citas de la Escuela. Todo se hace desde tu teléfono o tu computadora.</p>
+  <div class="tarjetas">
+    <a class="tarjeta" href="/registro/formulario"><strong>Registrarme</strong>Crea tu registro con tu correo institucional.</a>
+    <a class="tarjeta" href="/ingreso"><strong>Mi carné digital</strong>Entra con tu cédula y el código que llega a tu correo.</a>
+    <a class="tarjeta" href="/citas/solicitar"><strong>Agendar una cita</strong>Recibe un enlace en tu correo para elegir horario.</a>
+    <a class="tarjeta" href="/jefes/ingreso"><strong>Jefes de escuela</strong>Revisa la agenda de tu escuela.</a>
+  </div>
+  <p class="aviso">Si tienes problemas para entrar, comunícate con la oficina de Sistemas.</p>
+{% endblock %}

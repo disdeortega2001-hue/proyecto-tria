@@ -15,6 +15,7 @@ from app.config import settings
 from app.models import Estudiante
 from app.services import codigos
 from app.services import correo as servicio_correo
+from app.services import bitacora
 
 PROPOSITO = "sesion"
 ALGORITMO = "HS256"
@@ -37,7 +38,7 @@ def _activo_verificado(db: Session, documento: str) -> Estudiante | None:
 
 def solicitar_codigo(db: Session, documento: str) -> None:
     estudiante = _activo_verificado(db, documento)
-    if estudiante is None:
+    if estudiante is None or codigos.en_espera(estudiante):
         return
     codigo = codigos.preparar(estudiante)
     db.commit()
@@ -56,15 +57,18 @@ def iniciar_sesion(db: Session, documento: str, codigo: str) -> str:
         raise IngresoError("Demasiados intentos. Solicita un código nuevo.", 429)
     if not codigos.comprobar(db, estudiante, codigo):
         raise IngresoError(codigos.MENSAJE_CODIGO)
-    return crear_sesion(estudiante.id)
+    bitacora.registrar(db, "estudiante", "ingreso", estudiante.id)
+    db.commit()
+    return crear_sesion(estudiante.id, estudiante.sesion_version)
 
 
-def crear_sesion(estudiante_id: int) -> str:
+def crear_sesion(estudiante_id: int, version: int = 0) -> str:
     ahora = datetime.now(timezone.utc)
     return jwt.encode(
         {
             "tipo": PROPOSITO,
             "sub": str(estudiante_id),
+            "ver": version,
             "iat": ahora,
             "exp": ahora + timedelta(hours=settings.sesion_expira_horas),
         },
@@ -85,4 +89,14 @@ def estudiante_de_sesion(db: Session, token: str | None) -> Estudiante | None:
     estudiante = db.get(Estudiante, int(datos["sub"]))
     if estudiante is None or not estudiante.activo:
         return None
+    if datos.get("ver") != estudiante.sesion_version:
+        return None  # la sesión se cerró en otro momento
     return estudiante
+
+
+def cerrar_sesion(db: Session, token: str | None) -> None:
+    """Invalida todas las sesiones del estudiante, incluida esta."""
+    estudiante = estudiante_de_sesion(db, token)
+    if estudiante is not None:
+        estudiante.sesion_version += 1
+        db.commit()

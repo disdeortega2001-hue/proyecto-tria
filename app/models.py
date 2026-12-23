@@ -42,6 +42,8 @@ class Estudiante(Base):
     codigo_hash: Mapped[str | None] = mapped_column(String(128))  # HMAC del código, nunca el código
     codigo_expira: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     codigo_intentos: Mapped[int] = mapped_column(Integer, default=0)
+    codigo_enviado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # para el límite de envíos
+    sesion_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # cambia al cerrar sesión
 
     escuela: Mapped[Escuela | None] = relationship(back_populates="estudiantes")
     citas: Mapped[list["Cita"]] = relationship(back_populates="estudiante")
@@ -84,6 +86,7 @@ class JefeEscuela(Base):
     activo: Mapped[bool] = mapped_column(Boolean, default=True)
     intentos_fallidos: Mapped[int] = mapped_column(Integer, default=0)
     bloqueado_hasta: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    sesion_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
     escuela: Mapped[Escuela] = relationship()
 
@@ -97,6 +100,20 @@ class EnlaceSeguro(Base):
     estudiante_id: Mapped[int] = mapped_column(ForeignKey("estudiantes.id"))
     expira_en: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     usado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    creado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # para el límite de envíos
+
+
+class Bitacora(Base):
+    """Registro de auditoría: quién hizo qué y cuándo (ingresos, cambios de citas, cuentas)."""
+
+    __tablename__ = "bitacora"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    fecha_hora: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    actor: Mapped[str] = mapped_column(String(20))  # estudiante | jefe | administracion | sistema
+    actor_id: Mapped[int | None] = mapped_column(Integer)
+    accion: Mapped[str] = mapped_column(String(60))
+    detalle: Mapped[str | None] = mapped_column(Text)
 
 
 class RegistroAcceso(Base):

@@ -10,14 +10,16 @@ Reglas (ver docs/decisiones.md):
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models import Cita, Estudiante
+from app.models import Cita, EnlaceSeguro, Estudiante
+from app.services import bitacora
 from app.services import correo as servicio_correo
 from app.services import enlaces
+from app.services.codigos import COOLDOWN
 from app.services.enlaces import EnlaceError
 
 AVISO_MINIMO = timedelta(hours=1)
@@ -101,6 +103,9 @@ def solicitar_enlace(db: Session, documento: str) -> None:
     estudiante = db.scalar(select(Estudiante).where(Estudiante.documento == documento))
     if estudiante is None or not estudiante.correo_verificado or not estudiante.activo:
         return
+    ultimo = db.scalar(select(func.max(EnlaceSeguro.creado_en)).where(EnlaceSeguro.estudiante_id == estudiante.id))
+    if ultimo is not None and datetime.now(ultimo.tzinfo) - ultimo < COOLDOWN:
+        return  # ya se envió un enlace hace poco
     token = enlaces.generar_enlace(db, estudiante.id)
     url = f"{settings.base_url}/citas/nueva?enlace={token}"
     servicio_correo.enviar(
@@ -187,7 +192,7 @@ def citas_del_dia(db: Session, escuela_id: int, dia: date) -> list[Cita]:
     )
 
 
-def cambiar_estado(db: Session, escuela_id: int, cita_id: int, estado: str) -> Cita:
+def cambiar_estado(db: Session, escuela_id: int, cita_id: int, estado: str, jefe_id: int) -> Cita:
     cita = db.get(Cita, cita_id)
     if cita is None or cita.escuela_id != escuela_id:
         raise CitaError("La cita no existe.", 404)
@@ -196,5 +201,17 @@ def cambiar_estado(db: Session, escuela_id: int, cita_id: int, estado: str) -> C
     if cita.estado != "programada":
         raise CitaError("Solo se cambia una cita programada.", 409)
     cita.estado = estado
+    bitacora.registrar(db, "jefe", f"cita_{estado}", jefe_id, f"cita {cita.id}")
     db.commit()
+
+    if estado == "cancelada":
+        estudiante = cita.estudiante
+        servicio_correo.enviar(
+            estudiante.correo,
+            "Tu cita en TRIA fue cancelada",
+            (
+                f"La escuela canceló tu cita del {texto_horario(cita.fecha_hora)}. "
+                "Puedes pedir un enlace nuevo para agendar otra cita."
+            ),
+        )
     return cita

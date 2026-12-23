@@ -67,7 +67,7 @@ def crear_estudiante(db: Session, datos: dict) -> None:
 
     existente = db.scalar(select(Estudiante).where(Estudiante.documento == datos["documento"]))
     if existente is not None:
-        if not existente.correo_verificado:
+        if not existente.correo_verificado and not codigos.en_espera(existente):
             codigo = codigos.preparar(existente)
             db.commit()
             _enviar_codigo(existente, codigo)
@@ -94,7 +94,7 @@ def crear_estudiante(db: Session, datos: dict) -> None:
 def reenviar_codigo(db: Session, documento: str) -> None:
     """No informa si el documento existe: solo actúa si hay un registro pendiente."""
     estudiante = _buscar_pendiente(db, documento)
-    if estudiante is None:
+    if estudiante is None or codigos.en_espera(estudiante):
         return
     codigo = codigos.preparar(estudiante)
     db.commit()

@@ -39,7 +39,11 @@ El equipo delegó estas decisiones en el desarrollo. Pueden cambiar sin rehacer 
 | Cuentas de jefes | Las crea administración con `python -m app.admin crear-jefe`. La contraseña se pide por teclado y se guarda con scrypt (16 MB de memoria, sal única). Mínimo 12 caracteres. | No hay registro libre. La contraseña nunca queda en el historial de comandos. |
 | Bloqueo de jefes | Cinco errores bloquean la cuenta 15 minutos. Los mensajes no revelan si el correo existe ni si la cuenta está bloqueada. | Frena la adivinación sin dar pistas a un atacante. |
 | Agenda del jefe | Solo muestra y cambia las citas de su escuela. Estados: programada, atendida o cancelada. | Separación por escuela, como pide el protocolo. |
-| Sesión del jefe | JWT en cookie HttpOnly, 8 horas. | Es una jornada de trabajo. |
+| Sesión del jefe | JWT en cookie HttpOnly, 8 horas. Cerrar sesión cambia una versión guardada en la base: el token anterior deja de servir. | Cerrar sesión debe servir de verdad, también en otros dispositivos. |
+| Sesión del estudiante | Igual que la del jefe: al cerrar sesión cambia `sesion_version`. | Mismo comportamiento para todos los usuarios. |
+| Límite de envíos | Un código o un enlace por cédula cada 60 segundos. La respuesta no cambia, así que no revela nada. | Evita llenar el correo de un estudiante. |
+| Auditoría | Tabla `bitacora`: ingresos y bloqueos, cambios de citas y cuentas creadas. | Permite revisar quién hizo qué. |
+| Aviso de cancelación | Si el jefe cancela una cita, el estudiante recibe un correo. | Evita que se entere al llegar a la portería. |
 | Carné NFC | Se lee por `estudiantes.nfc_uid`. La institución registra el UID al emitir el carné (fase 2). | Es el método principal confirmado por el equipo. |
 | Acceso de los jefes de escuela | Cuentas creadas por administración, con contraseña guardada con hash. | Evita registros libres de personas sin autorización. |
 | Notificación de la cita | Correo institucional. SMS solo si hay presupuesto. | Sin costo adicional para la institución. |
@@ -82,10 +86,15 @@ Reglas comunes: HTTPS en todo el sistema; errores que no revelen si un documento
 3. Formato del horario académico.
 4. Modelo del lector y del terminal de portería.
 5. Servidor institucional: si existe y quién lo administra.
-6. Límite de envíos de código: hoy no hay límite por tiempo, así que alguien podría llenar el correo de un estudiante. Recomendación: un código nuevo cada 60 segundos por cédula, en el paso 6.
-7. Revocar sesiones: la sesión es un JWT sin estado, así que no se puede cerrar desde el servidor antes de que venza. Opciones: guardar un contador de sesión en la base (paso 6) o bajar el vencimiento.
-8. Bloqueo por intentos: 5 códigos errados bloquean ese código, y un atacante podría bloquear a un estudiante a propósito. Es un compromiso aceptado; se revisará con la portería.
-9. Envíos de enlace de cita: igual que los códigos, no hay límite por tiempo. Pendiente en el paso 6.
-10. Enlace en la dirección: el token viaja en la URL de `/citas/nueva`. No contiene datos personales, pero queda en los registros del servidor. Opción: cambiarlo a un formulario con POST en la pantalla de entrada.
-11. Notificación de cambios: si el jefe cancela una cita, el estudiante no recibe correo todavía.
-12. Auditoría: los cambios de estado de las citas y los ingresos de jefes no se registran en una tabla de auditoría. Pendiente en el paso 6.
+6. Enlace en la dirección: el token viaja en la URL de `/citas/nueva`. La página la quita de la barra con `replaceState`, pero el servidor la registra en sus logs de acceso. Opción: que el enlace solo tenga el identificador corto y el token se intercambie por una cookie.
+7. Bloqueo por intentos: 5 códigos errados bloquean ese código, y un atacante podría bloquear a un estudiante a propósito. Es un compromiso aceptado; se revisará con la portería.
+8. Límite de envíos: un código o enlace por cédula cada 60 segundos. Un atacante puede igual hacer una petición cada minuto; un límite por dirección IP requiere un proxy institucional.
+9. Auditoría: se registran ingresos (de jefes y de estudiantes), bloqueos, cambios de citas y cuentas creadas. Pendiente: que la bitácora tenga una vista para Sistemas y retención de 12 meses.
+
+## Resuelto en el paso 6
+
+- Límite de envíos de códigos y enlaces por cédula (60 segundos).
+- Cerrar sesión invalida la cookie en el servidor, tanto para estudiantes como para jefes.
+- El estudiante recibe correo cuando el jefe cancela su cita.
+- Bitácora de auditoría (`python -m app.admin bitacora`).
+- Página de inicio y navegación común; el carné permite pedir el enlace para agendar.

@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select
 
 from app.models import Escuela, Estudiante
-from app.services import codigos
+from app.services import codigos, correo
 
 CODIGO = "123456"
 DOCUMENTO = "V-20111222"
@@ -161,6 +161,7 @@ def test_reenviar_reinicia_los_intentos(cliente, db, monkeypatch):
     _registrar(cliente, db, monkeypatch)
     for _ in range(5):
         cliente.post("/registro/verificar", data={"documento": DOCUMENTO, "codigo": "000000"})
+    _esperar_cooldown(db)
 
     respuesta = cliente.post("/registro/reenviar", data={"documento": DOCUMENTO})
     aceptado = cliente.post("/registro/verificar", data={"documento": DOCUMENTO, "codigo": CODIGO})
@@ -168,6 +169,26 @@ def test_reenviar_reinicia_los_intentos(cliente, db, monkeypatch):
     assert respuesta.status_code == 200
     assert aceptado.status_code == 200
     assert _estudiante(db).activo is True
+
+
+def _esperar_cooldown(db):
+    """Simula que ya pasó el minuto de espera entre dos códigos."""
+    estudiante = _estudiante(db)
+    estudiante.codigo_enviado_en = datetime.now(timezone.utc) - timedelta(minutes=2)
+    db.commit()
+
+
+def test_reenviar_dentro_de_un_minuto_no_envia_otro_codigo(cliente, db, monkeypatch):
+    enviados = []
+    monkeypatch.setattr(correo, "enviar", lambda destino, asunto, cuerpo: enviados.append(cuerpo))
+    _registrar(cliente, db, monkeypatch)
+    antes = _estudiante(db).codigo_hash
+
+    respuesta = cliente.post("/registro/reenviar", data={"documento": DOCUMENTO})
+
+    assert respuesta.status_code == 200
+    assert _estudiante(db).codigo_hash == antes
+    assert len(enviados) == 1  # solo el del registro
 
 
 def test_verificar_documento_desconocido_responde_generico(cliente):

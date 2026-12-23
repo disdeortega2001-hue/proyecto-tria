@@ -30,7 +30,7 @@ def generar_enlace(db: Session, estudiante_id: int) -> str:
     expira = ahora + timedelta(minutes=settings.enlace_expira_minutos)
     jti = secrets.token_urlsafe(16)
 
-    db.add(EnlaceSeguro(jti=jti, estudiante_id=estudiante_id, expira_en=expira))
+    db.add(EnlaceSeguro(jti=jti, estudiante_id=estudiante_id, expira_en=expira, creado_en=ahora))
     db.commit()
 
     return jwt.encode(

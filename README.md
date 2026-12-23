@@ -14,7 +14,8 @@ El protocolo del proyecto está en https://claude.ai/artifact/CsQ4TARRABuy2bvDcd
 - **Paso 5, citas:** el estudiante pide su enlace con la cédula, lo recibe por correo, elige un horario de la agenda y escribe el motivo. Un índice único impide dobles reservas.
 - **Paso 5, agenda de jefes:** los jefes de escuela entran con correo y contraseña y ven solo las citas de su escuela. Se pueden marcar como atendidas o canceladas.
 - **Administración:** `python -m app.admin crear-jefe ...` crea las cuentas de jefes desde la terminal.
-- **Pendiente:** interfaz web completa y límites de envío (paso 6 del desarrollo), y documentación final de pruebas (paso 7 del desarrollo).
+- **Paso 6, interfaz y seguridad:** página de inicio con los accesos, navegación común, pedido de enlace desde el carné, cierre de sesión que invalida la cookie, límite de un envío por minuto, aviso al estudiante cuando se cancela su cita, y bitácora de auditoría (`python -m app.admin bitacora`).
+- **Pendiente:** documentación final y pruebas funcionales de punta a punta (paso 7 del desarrollo).
 - **Antes de producción:** definir `SECRET_KEY` (32 caracteres o más) y `COOKIE_SEGURA=true` en `.env`, con HTTPS.
 
 ## Puesta en marcha
@@ -48,7 +49,9 @@ Las pruebas usan `tria_test` (o `TEST_DATABASE_URL`), borran y recrean sus tabla
 | `app/routers/acceso.py` | Endpoint de validación de acceso |
 | `app/routers/citas.py` | Solicitud del enlace, horarios y programación de la cita |
 | `app/routers/jefes.py` | Ingreso de jefes y agenda por escuela |
-| `app/admin.py` | Herramientas de administración (cuentas de jefes) |
+| `app/admin.py` | Herramientas de administración (cuentas de jefes, bitácora) |
+| `app/routers/inicio.py` | Página de inicio |
+| `app/services/bitacora.py` | Registro de auditoría |
 | `app/services/citas.py` | Horarios, reservas y cambios de estado de las citas |
 | `app/services/jefes.py` | Acceso y sesiones de los jefes de escuela |
 | `app/services/contrasenas.py` | Hash de contraseñas con scrypt |

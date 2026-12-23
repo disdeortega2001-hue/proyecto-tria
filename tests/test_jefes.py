@@ -168,7 +168,7 @@ def test_cancelar_una_cita_libera_su_horario(db):
     cita = _cita(db, escuela, estudiante, inicio)
     assert inicio not in servicio_citas.horarios_disponibles(db, escuela.id, ahora)
 
-    servicio_citas.cambiar_estado(db, escuela.id, cita.id, "cancelada")
+    servicio_citas.cambiar_estado(db, escuela.id, cita.id, "cancelada", jefe_id=0)
 
     assert inicio in servicio_citas.horarios_disponibles(db, escuela.id, ahora)
 
@@ -186,3 +186,48 @@ def test_admin_rechaza_clave_corta_y_correo_repetido(db):
 def test_contrasena_mal_guardada_no_verifica():
     assert not verificar_contrasena("texto-cualquiera", CLAVE)
     assert verificar_contrasena(hash_contrasena(CLAVE), CLAVE)
+
+
+def test_cerrar_sesion_invalida_el_token_anterior(cliente, db):
+    _jefe(db, _escuela(db))
+    _entrar(cliente)
+    token = cliente.cookies.get("tria_jefe")
+
+    cliente.post("/jefes/salir", follow_redirects=False)
+    cliente.cookies.set("tria_jefe", token)
+
+    assert cliente.get("/jefes/agenda", follow_redirects=False).status_code == 303
+
+
+def test_el_ingreso_y_los_bloqueos_quedan_en_la_bitacora(cliente, db):
+    from app.models import Bitacora
+    from sqlalchemy import select
+
+    _jefe(db, _escuela(db))
+    for _ in range(5):
+        _entrar(cliente, clave="clave-incorrecta-123")
+    _entrar(cliente)
+
+    acciones = [b.accion for b in db.scalars(select(Bitacora).order_by(Bitacora.id)).all()]
+    assert acciones.count("ingreso_fallido") == 5
+    assert "bloqueo" in acciones
+    assert "ingreso_bloqueado" in acciones
+
+
+def test_cancelar_avisa_al_estudiante_y_queda_en_la_bitacora(db, monkeypatch):
+    from app.models import Bitacora
+    from app.services import correo
+    from sqlalchemy import select
+
+    escuela = _escuela(db)
+    jefe = _jefe(db, escuela)
+    estudiante = _estudiante(db, escuela, "V-1", "Ana")
+    cita = _cita(db, escuela, estudiante, _proximo_habil())
+    enviados = []
+    monkeypatch.setattr(correo, "enviar", lambda destino, asunto, cuerpo: enviados.append((destino, asunto)))
+
+    servicio_citas.cambiar_estado(db, escuela.id, cita.id, "cancelada", jefe.id)
+
+    assert enviados == [(estudiante.correo, "Tu cita en TRIA fue cancelada")]
+    registro = db.scalars(select(Bitacora).where(Bitacora.accion == "cita_cancelada")).one()
+    assert registro.actor == "jefe" and registro.actor_id == jefe.id

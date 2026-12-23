@@ -61,7 +61,8 @@ def confirmar_codigo(
 
 
 @router.post("/salir")
-def salir():
+def salir(request: Request, db: Session = Depends(get_db)):
+    servicio.cerrar_sesion(db, request.cookies.get(COOKIE_SESION))
     respuesta = RedirectResponse("/ingreso", status_code=303)
     respuesta.delete_cookie(COOKIE_SESION)
     return respuesta

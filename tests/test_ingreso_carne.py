@@ -171,3 +171,51 @@ def test_codigo_de_barras_sigue_funcionando(cliente, db):
 
     assert respuesta.json()["permitido"] is True
 
+
+
+def test_cerrar_sesion_invalida_la_cookie_del_carne(cliente, db, monkeypatch):
+    _verificado(db)
+    _entrar(cliente, monkeypatch)
+    token = cliente.cookies.get("tria_sesion")
+
+    cliente.post("/ingreso/salir", follow_redirects=False)
+    cliente.cookies.set("tria_sesion", token)
+
+    assert cliente.get("/carne", follow_redirects=False).status_code == 303
+
+
+def test_pedir_codigo_dentro_de_un_minuto_no_envia_otro(cliente, db, monkeypatch):
+    from app.services import correo
+
+    _verificado(db)
+    enviados = []
+    monkeypatch.setattr(correo, "enviar", lambda destino, asunto, cuerpo: enviados.append(destino))
+    _pedir_codigo(cliente, monkeypatch)
+    _pedir_codigo(cliente, monkeypatch)
+
+    assert len(enviados) == 1
+
+
+def test_carne_pide_enlace_para_agendar(cliente, db, monkeypatch):
+    from app.services import correo
+
+    _verificado(db)
+    enviados = []
+    monkeypatch.setattr(correo, "enviar", lambda destino, asunto, cuerpo: enviados.append((destino, cuerpo)))
+    _entrar(cliente, monkeypatch)
+    enviados.clear()  # el código de ingreso también se envió al correo
+
+    respuesta = cliente.post("/carne/agendar")
+
+    assert respuesta.status_code == 200
+    assert "te enviamos el enlace" in respuesta.text
+    assert len(enviados) == 1
+    assert "/citas/nueva?enlace=" in enviados[0][1]
+
+
+def test_pagina_de_inicio_enlaza_cada_parte(cliente):
+    respuesta = cliente.get("/")
+
+    assert respuesta.status_code == 200
+    for destino in ("/registro/formulario", "/ingreso", "/citas/solicitar", "/jefes/ingreso"):
+        assert destino in respuesta.text

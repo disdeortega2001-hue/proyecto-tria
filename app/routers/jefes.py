@@ -40,7 +40,7 @@ def ingresar(
     respuesta = RedirectResponse("/jefes/agenda", status_code=303)
     respuesta.set_cookie(
         COOKIE_JEFE,
-        servicio.crear_sesion(jefe.id),
+        servicio.crear_sesion(jefe.id, jefe.sesion_version),
         max_age=settings.sesion_jefe_horas * 3600,
         httponly=True,
         secure=settings.cookie_segura,
@@ -50,7 +50,8 @@ def ingresar(
 
 
 @router.post("/salir")
-def salir():
+def salir(request: Request, db: Session = Depends(get_db)):
+    servicio.cerrar_sesion(db, request.cookies.get(COOKIE_JEFE))
     respuesta = RedirectResponse("/jefes/ingreso", status_code=303)
     respuesta.delete_cookie(COOKIE_JEFE)
     return respuesta
@@ -92,7 +93,7 @@ def cambiar_estado(
     if jefe is None:
         return RedirectResponse("/jefes/ingreso", status_code=303)
     try:
-        servicio_citas.cambiar_estado(db, jefe.escuela_id, cita_id, estado)
+        servicio_citas.cambiar_estado(db, jefe.escuela_id, cita_id, estado, jefe.id)
     except CitaError as error:
         return plantillas.TemplateResponse(
             request, "jefes/error.html", {"error": error.mensaje}, status_code=error.codigo_http
